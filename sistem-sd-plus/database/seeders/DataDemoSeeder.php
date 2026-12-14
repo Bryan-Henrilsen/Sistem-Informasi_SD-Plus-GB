@@ -30,6 +30,7 @@ use App\Domains\LesEkskul\Models\Transaksi;
 use App\Domains\LesEkskul\Services\AkunOrangTuaService;
 use App\Domains\LesEkskul\Services\HonorService;
 use App\Domains\LesEkskul\Services\KegiatanLiburService;
+use App\Domains\LesEkskul\Services\KelasLesService;
 use App\Domains\LesEkskul\Services\KonfirmasiTransferService;
 use App\Domains\LesEkskul\Services\LaporanKasService;
 use App\Domains\LesEkskul\Services\LaporanService;
@@ -39,6 +40,7 @@ use App\Domains\LesEkskul\Services\PengaturanHonorService;
 use App\Domains\LesEkskul\Services\PeriodeLaporanService;
 use App\Domains\LesEkskul\Services\PerubahanPendaftaranService;
 use App\Domains\LesEkskul\Services\TagihanService;
+use App\Domains\LesEkskul\Services\TahunAjaranService;
 use App\Domains\LesEkskul\Services\TransaksiService;
 use App\Models\Guru;
 use App\Models\Kelas;
@@ -157,6 +159,8 @@ class DataDemoSeeder extends Seeder
 
             $this->jadwalkanAcara();
             $this->simulasi();
+            $this->buatOrangTuaTunggakan();
+            $this->buatTahunAjaranBerikutnya();
 
             $this->jam($this->hariIni->format('Y-m-d').' 08:00');
             $this->call(DataContohJadwalGuruSeeder::class);
@@ -221,15 +225,15 @@ class DataDemoSeeder extends Seeder
             ]);
         }
 
-        // hari: 1 = Senin … 6 = Sabtu; jenjang diisi bila jamnya beda per jenjang. Olimpiade sengaja sejam dengan English Club (contoh bentrok)
+        // hari: 5 = Jumat, 6 = Sabtu (halaman Kegiatan Ekskul hanya Jumat/Sabtu); jenjang diisi bila jamnya beda per jenjang. Olimpiade sengaja sejam dengan English Club (contoh bentrok)
         $jadwal = [
             'Basket' => [[6, '07:00', '08:00', 1, 3, 'Lapangan'], [6, '08:00', '09:00', 4, 6, 'Lapangan']],
             'English Club' => [[5, '14:00', '15:00', null, null, 'Ruang kelas']],
             'Swimming' => [[6, '15:30', '17:00', null, null, 'Kolam renang']],
             'Coding' => [[5, '15:00', '16:00', null, null, 'Lab komputer']],
-            'Mandarin Club' => [[4, '14:00', '15:00', null, null, 'Ruang musik']],
+            'Mandarin Club' => [[5, '13:00', '14:00', null, null, 'Ruang musik']],
             'Olimpiade MTK' => [[5, '14:00', '15:00', null, null, 'Perpustakaan']],
-            'Bina Karakter' => [[3, '13:00', '14:00', null, null, 'Aula']],
+            'Bina Karakter' => [[6, '09:00', '10:30', null, null, 'Aula']],
             'Pramuka' => [[6, '09:30', '11:30', null, null, 'Lapangan']],
         ];
 
@@ -379,6 +383,34 @@ class DataDemoSeeder extends Seeder
         }
     }
 
+    // Tahun ajaran 2027/2028 belum aktif + salinan kelasnya (tanpa wali): halaman Tahun Ajaran menampilkan kartu persiapan
+    // tahun ajaran baru dan tautan kenaikan kelas (#45)
+    private function buatTahunAjaranBerikutnya(): void
+    {
+        $layanan = app(TahunAjaranService::class);
+        $berikutnya = $layanan->simpan($layanan->usulanBaru());
+        app(KelasLesService::class)->salinDariTahunLalu($berikutnya);
+    }
+
+    // Orang tua fiktif yang anaknya masih menunggak tanpa konfirmasi transfer (contoh halaman Tagihan berisi tunggakan).
+    // Dibuat setelah simulasi: dipilih siswa pertama dengan ≥2 tagihan belum lunas yang tidak sedang dikonfirmasi
+    private function buatOrangTuaTunggakan(): void
+    {
+        $khusus = collect($this->siswaKhusus)->pluck('id');
+        $siswa = Siswa::whereNotIn('id', $khusus)
+            ->whereHas('pendaftaran.tagihan', fn (Builder $q) => $q->where('status', 'belum')
+                ->whereDoesntHave('konfirmasiTransfer')
+                ->whereDoesntHave('transaksi', fn (Builder $t) => $t->where('status', StatusTransaksi::Pending)), '>=', 2)
+            ->orderBy('id')
+            ->firstOrFail();
+
+        $nama = 'Andreas '.str($siswa->nama)->afterLast(' ');
+        $user = User::create(['name' => $nama, 'no_hp' => '081200000104', 'password' => 'password']);
+        $user->assignRole('orang_tua');
+        $this->akunOrangTua->klaim($user, $siswa);
+        $this->ortu['andreas'] = $user;
+    }
+
     private function buatPendaftaran(): void
     {
         $k = $this->kegiatan;
@@ -459,7 +491,7 @@ class DataDemoSeeder extends Seeder
             $mandarin = $this->kegiatan['Mandarin Club'];
             $lama = $mandarin->pengajar()->firstOrFail();
             $baru = PengajarEkskul::whereHas('user.guru', fn (Builder $q) => $q->where('kode_guru', 'EK'))->firstOrFail();
-            $this->pengajar->gantiPengajar($mandarin, $lama->id, '2026-10-08', $baru->id, '2026-10-15');
+            $this->pengajar->gantiPengajar($mandarin, $lama->id, '2026-10-09', $baru->id, '2026-10-16');
         };
 
         // Swimming tidak berlangsung November (FR-23): tagihan November dibatalkan
