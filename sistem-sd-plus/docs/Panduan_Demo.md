@@ -35,6 +35,7 @@ Password akun staf dan orang tua fiktif: `password`.
 | Orang tua | `081200000101` | Yohana Wijaya, anak Nathan Wijaya (2B): **lunas sampai November** (bayar di muka) |
 | Orang tua | `081200000102` | Hendra Gunawan, anak Clara Gunawan (3A): lunas, pernah **refund kelebihan transfer** |
 | Orang tua | `081200000103` | Maria Lestari, anak Kevin Lestari (5B): **menunggak September–November**, konfirmasi pernah ditolak |
+| Orang tua | `081200000104` | Andreas + nama belakang anak (mis. Andreas Wasita): anak yang **menunggak tanpa konfirmasi** (halaman Tagihan berisi tunggakan, siap "Saya sudah bayar"). Anaknya dipilih otomatis setelah simulasi |
 
 Akun guru lain: kode guru huruf kecil + `@sdplus.test` (mis. `dv@sdplus.test`).
 
@@ -63,6 +64,7 @@ Isi lainnya:
 - Hari ini ada transfer yang belum diverifikasi, dua konfirmasi "Saya sudah bayar" menunggu TU, dan satu refund kelebihan transfer (Rp25.000) belum dikembalikan.
 - Forum Guru: 5 percakapan. Ruben dan Fransiska belum dibalas Kepala Sekolah, dan Kartika belum membaca pesan Kepala Sekolah.
 - Jadwal Guru contoh (kisi-kisi dan jadwal mengajar), supaya **Jadwal Saya** guru tidak kosong.
+- **Tahun ajaran 2027/2028 belum aktif** beserta salinan 15 kelasnya, sehingga halaman Tahun Ajaran menampilkan kartu persiapan tahun ajaran baru dan tautan kenaikan kelas. **Jangan tekan "Aktifkan 2027/2028" saat demo**: semua halaman akan berpindah ke tahun ajaran baru yang belum berisi siswa dan kegiatan. Bila terlanjur, isi ulang data demo.
 
 ## 4. Skenario demo per peran
 
